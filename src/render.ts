@@ -3,15 +3,16 @@ import type { Era, Report } from './check.ts';
 import type { ClientKind, ClientResult } from './clients.ts';
 import type { TraceEntry } from './connection.ts';
 import type { Severity } from './findings.ts';
+import type { Outcome } from './run.ts';
 
-const CLIENTS: Record<ClientKind, { name: string; how: string }> = {
+export const CLIENTS: Record<ClientKind, { name: string; how: string }> = {
   handshake: { name: 'Old client', how: 'initialize' },
   'dual-era': { name: 'Dual-era client', how: 'server/discover, else initialize' },
   'per-request': { name: 'New-only client', how: 'no handshake, no probe' },
   future: { name: 'Future client', how: 'newer revision, then retry' },
 };
 
-const STATUS: Record<ClientResult['status'], { mark: string; text: string; color: Color }> = {
+export const STATUS: Record<ClientResult['status'], { mark: string; text: string; color: Color }> = {
   connected: { mark: '✔', text: 'connects', color: 'green' },
   failed: { mark: '✖', text: 'FAILS', color: 'red' },
   unsupported: { mark: '–', text: 'not served', color: 'dim' },
@@ -42,6 +43,19 @@ export type Paint = (color: Color, text: string) => string;
 export const plain: Paint = (_color, text) => text;
 export const colored: Paint = (color, text) => styleText(color, text, { validateStream: false });
 
+export function renderOutcome(
+  outcome: Outcome,
+  paint: Paint,
+  options: { trace?: boolean; strict?: boolean },
+): string {
+  if ('report' in outcome) return `\n${renderReport(outcome.report, paint, options)}`;
+  const [color, text] =
+    'error' in outcome
+      ? (['red', outcome.error] as const)
+      : (['dim', `Skipped: ${outcome.skipped}`] as const);
+  return `\n${paint('bold', printable(outcome.target))}\n\n  ${paint(color, printable(text))}\n`;
+}
+
 export function renderReport(report: Report, paint: Paint, { trace = false, strict = false } = {}): string {
   const lines = [paint('bold', printable(report.target)), ''];
 
@@ -51,7 +65,7 @@ export function renderReport(report: Report, paint: Paint, { trace = false, stri
     const { mark, text, color } = STATUS[result.status];
     const label = `${name} (${how})`.padEnd(width);
     lines.push(
-      `  ${paint(color, mark)} ${label}  ${paint(color, text.padEnd(10))}  ${printable(describe(result))}`.trimEnd(),
+      `  ${paint(color, mark)} ${label}  ${paint(color, text.padEnd(10))}  ${printable(describeClient(result))}`.trimEnd(),
     );
   }
 
@@ -86,23 +100,29 @@ export function renderReport(report: Report, paint: Paint, { trace = false, stri
     }
   }
 
+  const passed = passes(report, strict);
+  lines.push('', `  ${paint(passed ? 'green' : 'red', passed ? 'PASS' : 'FAIL')}  ${verdict(report)}`, '');
+  return lines.join('\n');
+}
+
+export function verdict(report: Report): string {
   const count = (severity: Severity): number =>
     report.findings.filter((item) => item.severity === severity).length;
-  const passed = passes(report, strict);
-  const counts = `${plural(count('error'), 'error')}, ${plural(count('warning'), 'warning')}`;
-  lines.push(
-    '',
-    `  ${paint(passed ? 'green' : 'red', passed ? 'PASS' : 'FAIL')}  ${ERA_TEXT[report.era]}, ${counts}`,
-    '',
-  );
-  return lines.join('\n');
+  return `${ERA_TEXT[report.era]}, ${plural(count('error'), 'error')}, ${plural(count('warning'), 'warning')}`;
 }
 
 export function passes(report: Report, strict: boolean): boolean {
   return report.ok && !(strict && report.findings.some(({ severity }) => severity === 'warning'));
 }
 
-function describe({ status, reason, protocolVersion, via, tools, connectMs }: ClientResult): string {
+export function describeClient({
+  status,
+  reason,
+  protocolVersion,
+  via,
+  tools,
+  connectMs,
+}: ClientResult): string {
   if (status !== 'connected') return reason ?? '';
   return [
     [protocolVersion, via].filter((part) => part !== undefined).join(' via '),

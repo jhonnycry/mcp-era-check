@@ -1,0 +1,43 @@
+name: mcp-era-check
+description: Check that a stdio MCP server connects with old and new clients, and annotate the pull request.
+author: jhonnycry
+branding:
+  icon: link
+  color: green
+
+inputs:
+  command:
+    description: >-
+      Command that starts the server, such as "node ./server.js". Quotes keep words together. No shell is
+      involved, so there are no variables and no "&&".
+  config:
+    description: Client config to check instead of a command, such as .mcp.json.
+  servers:
+    description: Only check these servers from the config, one name per line.
+  require:
+    description: Fail unless the server serves these clients. One of legacy, modern or dual-era.
+  strict:
+    description: Treat warnings as errors.
+    default: 'false'
+  probe-timeout:
+    description: Milliseconds a new client waits for server/discover. The default is 5000.
+  timeout:
+    description: Milliseconds to wait for any other answer. The default is 30000.
+  trace:
+    description: Print every message that was exchanged to the log.
+    default: 'false'
+  working-directory:
+    description: Directory to run in. The other paths are relative to it.
+    default: .
+  annotate-file:
+    description: File that the annotations point to. The default is the config, or no file for a command.
+
+outputs:
+  passed:
+    description: '"true" if no problem was found, otherwise "false".'
+  report:
+    description: The report as JSON, the same as with --json. One object for a command, a list for a config.
+
+runs:
+  using: node24
+  main: action/index.js

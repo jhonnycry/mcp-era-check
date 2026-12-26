@@ -68,10 +68,10 @@ This reads `mcpServers` (Claude Code, Claude Desktop, Cursor and others) and `se
 `${VAR}` and `${VAR:-default}`, and skips remote servers. It starts the configured commands, just as your
 client would.
 
-**Keep it working in CI**
+**Keep it working in CI** with the [GitHub Action](#github-action), or with one line anywhere else:
 
-```yaml
-- run: npx --yes mcp-era-check --require dual-era --strict -- node ./server.js
+```sh
+npx --yes mcp-era-check --require dual-era --strict -- node ./server.js
 ```
 
 **Rescue a server you cannot change.** The shim answers whatever comes before `initialize` with "Method not
@@ -89,6 +89,66 @@ found", so new clients fall back. After that it passes every byte through unchan
 ```
 
 Only use the shim for servers that need the handshake. It hides `server/discover` from servers that support it.
+
+## GitHub Action
+
+The action checks your server on every pull request. Problems become annotations, and the page of the workflow
+run shows the full report. Copy this to `.github/workflows/mcp-era-check.yml` and adapt the lines in the middle:
+
+```yaml
+name: MCP era check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  mcp-era-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Install and build your server the way you always do. This is an example for Node.js.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+
+      - uses: jhonnycry/mcp-era-check@v0.2.0
+        with:
+          command: node ./server.js
+          # Remove the "#" to insist on old and new clients, and to fail on warnings too:
+          # require: dual-era
+          # strict: true
+```
+
+To check the servers in a config, replace `command` with `config: .mcp.json`. The annotations then appear next to
+the server's entry in that file.
+
+The action runs on Linux, macOS and Windows, needs no token, and brings its own Node.js. Your server runs with
+whatever the steps before have set up.
+
+| Input               | Meaning                                                                                  |
+| ------------------- | ---------------------------------------------------------------------------------------- |
+| `command`           | Command that starts the server. Quotes keep words together, but no shell is involved     |
+| `config`            | Client config to check instead of a command                                              |
+| `servers`           | Only check these servers from the config, one name per line                              |
+| `require`           | Fail unless the server serves `legacy`, `modern` or `dual-era` clients                   |
+| `strict`            | Treat warnings as errors (default `false`)                                               |
+| `probe-timeout`     | Milliseconds the client waits for `server/discover` (default 5000)                       |
+| `timeout`           | Milliseconds to wait for any other answer (default 30000)                                |
+| `trace`             | Print every message that was exchanged to the log (default `false`)                      |
+| `working-directory` | Directory to run in. The other paths are relative to it                                  |
+| `annotate-file`     | File the annotations point to. Without it, a `command` is only annotated on the run page |
+
+| Output   | Meaning                                                                             |
+| -------- | ----------------------------------------------------------------------------------- |
+| `passed` | `true` if no problem was found, otherwise `false`                                   |
+| `report` | The report as JSON, as with `--json`. One object for a command, a list for a config |
 
 ## What is checked
 
@@ -155,7 +215,6 @@ console.log(report.findings.map(({ id, detail }) => `${id}: ${detail}`));
 
 ## Roadmap
 
-- A GitHub Action that annotates pull requests
 - Simulated clients with capabilities such as sampling and elicitation
 - Optional checks that repeat the documented probe behaviour of specific clients
 

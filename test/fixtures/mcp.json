@@ -1,0 +1,11 @@
+{
+  // Used by the tests and by the CI job that runs the GitHub Action. Paths are relative to this directory.
+  "mcpServers": {
+    "dual-era": { "command": "node", "args": ["fake-server.mjs", "{\"modern\":true}"] },
+    "exits-on-probe": {
+      "command": "node",
+      "args": ["fake-server.mjs", "{\"beforeInit\":\"exit\"}"]
+    },
+    "remote": { "url": "https://example.com/mcp" }
+  }
+}

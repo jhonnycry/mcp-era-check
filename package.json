@@ -1,6 +1,6 @@
 {
   "name": "mcp-era-check",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Check that a stdio MCP server connects with old and new clients, now that the 2026-07-28 revision has replaced the initialize handshake.",
   "keywords": [
     "mcp",
@@ -36,16 +36,17 @@
     "dist"
   ],
   "engines": {
-    "node": ">=22.18"
+    "node": ">=22.13"
   },
   "scripts": {
     "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
+    "build:action": "node scripts/build-action.mjs",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "test": "node --test --test-timeout=60000 \"test/*.test.ts\"",
     "test:package": "node scripts/test-package.mjs",
-    "check": "npm run typecheck && npm run lint && npm test && npm run test:package",
+    "check": "npm run typecheck && npm run lint && npm run build:action && npm test && npm run test:package",
     "prepare": "npm run build"
   },
   "dependencies": {
@@ -57,6 +58,7 @@
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@modelcontextprotocol/server": "^2.6.0",
     "@types/node": "^22.20.8",
+    "esbuild": "^0.28.2",
     "eslint": "^10.17.0",
     "prettier": "^3.10.3",
     "typescript": "~6.0.0",

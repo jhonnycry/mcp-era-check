@@ -24,6 +24,8 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
+      - name: The bundled action is up to date
+        run: npm run build:action && git diff --exit-code
 
   test:
     strategy:
@@ -56,3 +58,32 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run test:package
+
+  action:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./
+        id: command
+        with:
+          command: node test/fixtures/fake-server.mjs '{"modern":true}'
+          require: dual-era
+          strict: true
+      - uses: ./
+        id: config
+        with:
+          working-directory: test/fixtures
+          config: mcp.json
+          servers: |
+            dual-era
+            remote
+      - name: The outputs are set
+        shell: bash
+        env:
+          PASSED: ${{ steps.command.outputs.passed }} ${{ steps.config.outputs.passed }}
+          ERAS: ${{ fromJSON(steps.command.outputs.report).era }} ${{ fromJSON(steps.config.outputs.report)[0].era }}
+        run: test "$PASSED" = "true true" && test "$ERAS" = "dual-era dual-era"
