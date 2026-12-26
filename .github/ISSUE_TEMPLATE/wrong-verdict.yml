@@ -1,0 +1,26 @@
+name: Wrong verdict or bug
+description: The check says something that does not match reality, or it crashes.
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Version and platform
+      placeholder: mcp-era-check 0.1.0, Node.js 24, Windows 11
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output with --trace
+      description: Remove tokens and other secrets first.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect, and why?
+      description: A client that behaves differently or a passage in the specification helps a lot.
+    validations:
+      required: true
