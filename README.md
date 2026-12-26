@@ -7,7 +7,7 @@
 **Does your stdio MCP server connect with both old and new clients? Find out with one command.**
 
 ```console
-$ mcp-era-check -- node ./server.js
+$ npx mcp-era-check -- node ./server.js
 
 node ./server.js
 
@@ -48,23 +48,20 @@ does not, and what to change.
 You need Node.js 22.13 or later. The server can be written in any language. There is nothing to install:
 
 ```sh
-npx https://github.com/jhonnycry/mcp-era-check/releases/download/v0.1.0/mcp-era-check.tgz -- node ./server.js
+npx mcp-era-check -- node ./server.js
 ```
-
-The examples below shorten this to `mcp-era-check`. To get the short form for yourself, run
-`npm install --global` with the same address.
 
 **Check a server you are developing**
 
 ```sh
-mcp-era-check -- node ./server.js
-mcp-era-check -- uv run my-server --some-flag
+npx mcp-era-check -- node ./server.js
+npx mcp-era-check -- uv run my-server --some-flag
 ```
 
 **Check every stdio server you have configured**, before you update your client:
 
 ```sh
-mcp-era-check --config .mcp.json
+npx mcp-era-check --config .mcp.json
 ```
 
 This reads `mcpServers` (Claude Code, Claude Desktop, Cursor and others) and `servers` (VS Code), expands
@@ -74,9 +71,7 @@ client would.
 **Keep it working in CI**
 
 ```yaml
-- run: >
-    npx --yes https://github.com/jhonnycry/mcp-era-check/releases/download/v0.1.0/mcp-era-check.tgz
-    --require dual-era --strict -- node ./server.js
+- run: npx --yes mcp-era-check --require dual-era --strict -- node ./server.js
 ```
 
 **Rescue a server you cannot change.** The shim answers whatever comes before `initialize` with "Method not
@@ -87,14 +82,7 @@ found", so new clients fall back. After that it passes every byte through unchan
   "mcpServers": {
     "old-server": {
       "command": "npx",
-      "args": [
-        "--yes",
-        "https://github.com/jhonnycry/mcp-era-check/releases/download/v0.1.0/mcp-era-check.tgz",
-        "shim",
-        "--",
-        "old-server",
-        "--its-own-flag"
-      ]
+      "args": ["--yes", "mcp-era-check", "shim", "--", "old-server", "--its-own-flag"]
     }
   }
 }
