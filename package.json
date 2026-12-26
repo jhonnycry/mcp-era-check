@@ -1,0 +1,66 @@
+{
+  "name": "mcp-era-check",
+  "version": "0.1.0",
+  "description": "Check that a stdio MCP server connects with old and new clients, now that the 2026-07-28 revision has replaced the initialize handshake.",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "mcp-server",
+    "stdio",
+    "compatibility",
+    "testing",
+    "cli",
+    "claude",
+    "claude-code",
+    "ci"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jhonnycry/mcp-era-check.git"
+  },
+  "homepage": "https://github.com/jhonnycry/mcp-era-check#readme",
+  "bugs": "https://github.com/jhonnycry/mcp-era-check/issues",
+  "type": "module",
+  "bin": {
+    "mcp-era-check": "dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "test": "node --test --test-timeout=60000 \"test/*.test.ts\"",
+    "test:package": "node scripts/test-package.mjs",
+    "check": "npm run typecheck && npm run lint && npm test && npm run test:package",
+    "prepare": "npm run build"
+  },
+  "dependencies": {
+    "cross-spawn": "^8.0.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@modelcontextprotocol/client": "^2.6.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@modelcontextprotocol/server": "^2.6.0",
+    "@types/node": "^22.20.8",
+    "eslint": "^10.17.0",
+    "prettier": "^3.10.3",
+    "typescript": "~6.0.0",
+    "typescript-eslint": "^8.77.0",
+    "zod": "^4.6.7"
+  }
+}
